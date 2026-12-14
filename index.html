@@ -890,7 +890,7 @@ function runYear(){
 }
 function nextEvent(){
   const ev=deckQueue.shift();
-  if(!ev){save();render();toast(`✨ Год ${S.year} прожит`);return}
+  if(!ev){closeSheets();selId=null;save();render();toast(`✨ Год ${S.year} прожит`);return}
   $('evFaces').textContent=ev.faces;
   $('evTitle').textContent=ev.title;
   $('evText').textContent=ev.text;
