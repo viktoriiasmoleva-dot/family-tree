@@ -256,7 +256,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
     <button class="abtn" id="mImport">📂 Загрузить древо из файла</button>
     <button class="abtn warn" id="mClear">🗑 Стереть всё</button>
   </div>
-  <div class="note" style="margin-top:12px">Древо автоматически сохраняется на телефоне. Файл — на случай, если захочешь перенести его или подстраховать­ся. Рекламы нет и не появится: это твоё приложение.</div>
+  <div class="note" style="margin-top:12px">Древо автоматически сохраняется на телефоне. Файл — на случай, если захочешь перенести его или подстраховать­ся. Рекламы нет и не появится: это твоё приложение.<br><b style="opacity:.6">Версия 5 · обновляется сама</b></div>
 </div>
 
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
@@ -921,6 +921,13 @@ if(load()){
 window.addEventListener('resize',()=>{if(!hintShown)fitView()});
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // когда приходит новая версия — перезагружаемся сами
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;
+    refreshing=true;
+    location.reload();
+  });
 }
 </script>
 </body>
