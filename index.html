@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Древо">
+<meta name="theme-color" content="#3e7d64">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Семейное древо</title>
+<style>
+:root{
+  --cream:#fbf6ec; --ink:#43352a; --ink2:#8a7a68; --green:#3e7d64; --green2:#5a9a7d;
+  --card:#ffffff; --f:#f2b8cd; --m:#a8c8ee; --x:#d5c5ee; --line:#b98d5f;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:linear-gradient(180deg,#f6efe0 0%,var(--cream) 40%,#eef0e4 100%);
+  color:var(--ink);overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 6px) 0 calc(env(safe-area-inset-bottom) + 6px)}
+
+header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
+.logo{width:36px;height:36px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:linear-gradient(160deg,#7ec8aa,#2e6e5c);box-shadow:0 2px 6px rgba(46,110,92,.35)}
+.titles{flex:1;min-width:0;line-height:1.15}
+.titles b{display:block;font-size:16px}
+.titles span{font-size:11px;color:var(--ink2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.hbtn{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(62,125,100,.25);
+  background:rgba(255,255,255,.75);font-size:17px;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.hbtn:active{transform:scale(.93)}
+
+#viewport{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;touch-action:none}
+#lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.card{touch-action:none}
+
+.card{position:absolute;width:124px;height:84px;border-radius:14px;background:var(--card);
+  box-shadow:0 2px 3px rgba(67,53,42,.08),0 5px 14px rgba(67,53,42,.10);
+  border:2.5px solid var(--x);padding:7px 8px 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.card.f{border-color:var(--f)} .card.m{border-color:var(--m)}
+.card.gone{background:#f1ede6;filter:grayscale(.9);border-color:#cfc8bd}
+.card .face{font-size:27px;line-height:1.05}
+.card .nm{font-size:12.5px;font-weight:800;line-height:1.12;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .yrs{font-size:10px;font-weight:600;color:var(--ink2);line-height:1.1}
+.card .tr{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;
+  background:#fff;border:1.5px solid rgba(67,53,42,.12);display:flex;align-items:center;justify-content:center;font-size:12px}
+.card:active{transform:scale(.97)}
+
+#heart{position:absolute;pointer-events:none;font-size:15px;line-height:1;transform:translate(-50%,-50%)}
+
+/* нижняя панель */
+#bottom{flex:none;display:flex;gap:10px;align-items:center;padding:8px 12px 4px}
+#addMain{flex:1;height:52px;border:none;border-radius:16px;font-size:15px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,#5a9a7d,#3e7d64);box-shadow:0 4px 12px rgba(62,125,100,.4);letter-spacing:.2px}
+#addMain:active{transform:scale(.97)}
+.mini{width:52px;height:52px;flex:none;border-radius:16px;border:1px solid rgba(62,125,100,.25);
+  background:rgba(255,255,255,.8);font-size:20px;color:var(--ink)}
+.mini:active{transform:scale(.93)}
+#foot{flex:none;text-align:center;font-size:10px;font-weight:700;color:var(--ink2);padding:2px 0 4px;letter-spacing:.4px}
+
+/* пустой экран */
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;text-align:center;padding:30px;z-index:5}
+#empty .big{font-size:64px}
+#empty h2{font-size:20px}
+#empty p{font-size:13px;color:var(--ink2);max-width:280px;line-height:1.45}
+#empty .opts{display:flex;flex-direction:column;gap:10px;margin-top:10px;width:240px}
+#empty button{height:50px;border:none;border-radius:15px;font-size:15px;font-weight:800}
+#empty .o1{background:linear-gradient(180deg,#5a9a7d,#3e7d64);color:#fff;box-shadow:0 4px 12px rgba(62,125,100,.4)}
+#empty .o2{background:rgba(255,255,255,.85);border:1.5px solid rgba(62,125,100,.3)!important;color:var(--ink)}
+
+/* модальные окна */
+#backdrop{position:fixed;inset:0;background:rgba(40,30,22,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#backdrop.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);
+  border-radius:22px 22px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);
+  transform:translateY(105%);transition:transform .25s;max-height:88vh;overflow:auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:99px;background:rgba(67,53,42,.2);margin:0 auto 12px}
+.sheet h3{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sheet .row{display:flex;gap:8px;margin-bottom:10px}
+.sheet input[type=text]{flex:1;min-width:0;height:46px;border-radius:13px;border:1.5px solid rgba(62,125,100,.25);
+  background:#fff;padding:0 12px;font-size:15px;color:var(--ink);font-weight:700}
+.sheet input[type=number]{width:96px;height:46px;border-radius:13px;border:1.5px solid rgba(62,125,100,.25);
+  background:#fff;padding:0 10px;font-size:15px;color:var(--ink);font-weight:700}
+.dice{width:46px;height:46px;flex:none;border-radius:13px;border:1.5px solid rgba(62,125,100,.25);background:#fff;font-size:19px}
+.seg{display:flex;background:rgba(67,53,42,.07);border-radius:13px;padding:3px;gap:3px;flex:none}
+.seg button{flex:1;height:40px;min-width:52px;border:none;border-radius:10px;background:transparent;font-size:14px;font-weight:800;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;padding:10px 2px}
+.check input{width:20px;height:20px;accent-color:var(--green)}
+.sheet textarea{width:100%;height:60px;border-radius:13px;border:1.5px solid rgba(62,125,100,.25);background:#fff;
+  padding:10px 12px;font-size:14px;color:var(--ink);resize:none;font-family:inherit}
+.pick{max-height:180px;overflow:auto;border:1.5px solid rgba(62,125,100,.2);border-radius:13px;background:#fff;margin-bottom:10px}
+.pick button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;border:none;background:none;
+  font-size:14.5px;font-weight:700;color:var(--ink);text-align:left;border-bottom:1px solid rgba(67,53,42,.07)}
+.pick button:last-child{border-bottom:none}
+.pick button:active{background:rgba(62,125,100,.12)}
+.pick .em{font-size:20px}
+.sheet .note{font-size:12.5px;color:var(--ink2);line-height:1.4;margin-bottom:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.abtn{flex:1;min-width:calc(50% - 4px);height:46px;border-radius:13px;border:1.5px solid rgba(62,125,100,.25);
+  background:#fff;font-size:13.5px;font-weight:800;color:var(--ink)}
+.abtn:active{background:rgba(62,125,100,.12)}
+.abtn.warn{border-color:rgba(226,74,74,.4);color:#c23a3a}
+.go{width:100%;height:50px;border:none;border-radius:15px;font-size:15px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,#5a9a7d,#3e7d64);margin-top:2px}
+.go:active{transform:scale(.98)}
+.go:disabled{opacity:.45}
+.close-x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:none;background:rgba(67,53,42,.08);
+  font-size:14px;color:var(--ink2);flex:none}
+
+/* тост */
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,20px);
+  background:rgba(46,110,92,.95);color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:99px;
+  opacity:0;transition:all .3s;z-index:40;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+#hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.85);
+  border:1px solid rgba(62,125,100,.2);border-radius:99px;padding:6px 14px;font-size:11.5px;font-weight:700;
+  color:var(--ink2);z-index:4;pointer-events:none;transition:opacity .4s}
+#hint.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">🌳</div>
+    <div class="titles"><b>Семейное древо</b><span id="stats">пока никого нет</span></div>
+    <button class="hbtn" id="fitBtn" title="Весь древо">🔍</button>
+    <button class="hbtn" id="menuBtn" title="Ещё">☰</button>
+  </header>
+
+  <div id="viewport">
+    <div id="canvas">
+      <svg id="lines"></svg>
+      <div id="cards"></div>
+    </div>
+    <div id="empty">
+      <div class="big">🌳</div>
+      <h2>Создай своё древо</h2>
+      <p>Спокойная песочница: строй большие семьи, поколения и династии. Без рекламы, доната и проигрыша — тут просто невозможно.</p>
+      <div class="opts">
+        <button class="o1" id="startCouple">💞 Начать с пары</button>
+        <button class="o2" id="startSingle">🧍 Начать с одного</button>
+      </div>
+    </div>
+    <div id="hint" class="off"></div>
+  </div>
+
+  <div id="bottom">
+    <button class="mini" id="zoomOut">−</button>
+    <button id="addMain">➕ В древо</button>
+    <button class="mini" id="zoomIn">+</button>
+  </div>
+  <div id="foot">без рекламы · без доната · проиграться нельзя</div>
+</div>
+
+<div id="backdrop"></div>
+
+<!-- лист персонажа -->
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h3><span id="shFace">👩</span><span id="shName">Имя</span><button class="close-x" data-close>✕</button></h3>
+  <div id="shYears" class="note"></div>
+  <div class="actions">
+    <button class="abtn" id="actCouple">💞 Пара</button>
+    <button class="abtn" id="actChild">👶 Ребёнок</button>
+    <button class="abtn" id="actParent">⬆️ Родитель</button>
+    <button class="abtn" id="actEdit">✏️ Редактировать</button>
+    <button class="abtn warn" id="actDel" style="flex-basis:100%">🗑 Убрать из древа</button>
+  </div>
+</div>
+
+<!-- форма создания/редактирования -->
+<div class="sheet" id="form">
+  <div class="grab"></div>
+  <h3 id="fTitle">Новый человек</h3>
+  <div class="row">
+    <input type="text" id="fName" maxlength="26" placeholder="Имя">
+    <button class="dice" id="fDice" title="Случайное имя">🎲</button>
+  </div>
+  <div class="row">
+    <div class="seg" id="fGender">
+      <button data-g="f">👩 Ж</button>
+      <button data-g="m">👨 М</button>
+    </div>
+  </div>
+  <div class="row" id="fYearsRow">
+    <input type="number" id="fBorn" placeholder="Год рождения" inputmode="numeric">
+    <input type="number" id="fDied" placeholder="Год ухода" inputmode="numeric" style="display:none">
+  </div>
+  <div class="check" id="fGoneWrap"><input type="checkbox" id="fGone"><label for="fGone">🕊 Уже в лучшем мире</label></div>
+  <div class="check" id="fSecondWrap"><input type="checkbox" id="fSecond"><label for="fSecond" id="fSecondLabel"></label></div>
+  <textarea id="fNote" placeholder="Пара слов о человеке (необязательно)"></textarea>
+  <button class="go" id="fGo">Добавить</button>
+</div>
+
+<!-- выбор пары из существующих -->
+<div class="sheet" id="pick">
+  <div class="grab"></div>
+  <h3>💞 Выбрать пару</h3>
+  <div class="note">Можно взять кого-то из уже живущих в древе — так родственные ветки переплетаются.</div>
+  <div class="pick" id="pickList"></div>
+  <button class="go" data-close>Создать нового</button>
+</div>
+
+<!-- меню -->
+<div class="sheet" id="menu">
+  <div class="grab"></div>
+  <h3>☰ Ещё</h3>
+  <div class="actions" style="flex-direction:column">
+    <button class="abtn" id="mExport">📤 Сохранить древо в файл</button>
+    <button class="abtn" id="mImport">📂 Загрузить древо из файла</button>
+    <button class="abtn warn" id="mClear">🗑 Стереть всё</button>
+  </div>
+  <div class="note" style="margin-top:12px">Древо автоматически сохраняется на телефоне. Файл — на случай, если захочешь перенести его или подстраховать­ся. Рекламы нет и не появится: это твоё приложение.</div>
+</div>
+
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const LS_KEY='family-tree-v1';
+
+/* ---------- данные ---------- */
+let P={};            // id -> person
+let uid=1;
+let selId=null;      // кто открыт в листе
+
+const TRAITS=['🎨','🎸','📚','⚽','🍰','🌱','✈️','📷','🧶','🎬','🏊','🎻','🐾','💻','🚴','🍳','✍️','🎲'];
+const MALE_NAMES=['Александр','Сергей','Дмитрий','Андрей','Максим','Иван','Артём','Николай','Владимир','Михаил','Роман','Егор','Тимур','Олег','Павел','Георгий','Степан','Марк','Лука','Тихон'];
+const FEMALE_NAMES=['Анна','Мария','Ольга','Екатерина','Софья','Алина','Дарья','Ирина','Елена','Наталья','Полина','Вера','Надежда','Ксения','Юлия','Виктория','Анастасия','Любовь','Ева','Серафима'];
+
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function randName(g){return rnd(g==='m'?MALE_NAMES:FEMALE_NAMES)}
+
+function newPerson(o){
+  const id='p'+(uid++)+'-'+Math.random().toString(36).slice(2,6);
+  P[id]=Object.assign({id,name:'',gender:'f',born:'',died:'',note:'',trait:rnd(TRAITS),partners:[],parents:[]},o,{id});
+  return P[id];
+}
+function exists(id){return !!P[id]}
+function partnersOf(id){return (P[id]?P[id].partners:[]).filter(exists)}
+function parentsOf(id){return (P[id]?P[id].parents:[]).filter(exists)}
+function childrenOf(id){return Object.values(P).filter(p=>p.parents.includes(id)).map(p=>p.id)}
+function linkPartners(a,b){
+  if(!exists(a)||!exists(b)||a===b)return;
+  if(!P[a].partners.includes(b))P[a].partners.push(b);
+  if(!P[b].partners.includes(a))P[b].partners.push(a);
+}
+function unlinkAll(id){
+  Object.values(P).forEach(p=>{
+    p.partners=p.partners.filter(x=>x!==id);
+    p.parents=p.parents.filter(x=>x!==id);
+  });
+}
+function deletePerson(id){
+  if(!exists(id))return;
+  unlinkAll(id); delete P[id];
+  if(selId===id){closeSheets();selId=null;}
+  render();
+}
+
+/* ---------- сохранение ---------- */
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify({P,uid}))}catch(e){}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(LS_KEY));
+    if(d&&d.P){P=d.P;uid=d.uid||Math.max(1,...Object.keys(P).map(k=>+(k.match(/^p(\d+)/)||[0,0])[1]))+1;return true}
+  }catch(e){}
+  return false;
+}
+
+/* ---------- геометрия ---------- */
+const W=124,H=84,CGAP=26,GX=42,LY=172,OFF=20000;
+let coord={};      // id -> {x,y}
+let depth={};
+let headOf={};
+
+function computeLayout(){
+  coord={};depth={};headOf={};
+  const ids=Object.keys(P);
+  const seen=new Set();
+  function getDepth(id){
+    if(depth[id]!=null)return depth[id];
+    if(seen.has(id))return 0;
+    seen.add(id);
+    const ps=parentsOf(id);
+    const d=ps.length?Math.max(...ps.map(getDepth))+1:0;
+    seen.delete(id);depth[id]=d;return d;
+  }
+  ids.forEach(getDepth);
+
+  const childMap={};
+  ids.forEach(id=>{parentsOf(id).forEach(par=>{(childMap[par]=childMap[par]||[]).push(id)})});
+
+  const placed=new Set(),busy=new Set(),cursor={};
+  const numId=id=>+(id.match(/^p(\d+)/)||[0,0])[1];
+  const order=ids.slice().sort((a,b)=>depth[a]-depth[b]||numId(a)-numId(b));
+
+  function placeGroup(head){
+    busy.add(head);headOf[head]=head;
+    const members=[head];
+    for(const pt of partnersOf(head)){
+      if(!placed.has(pt)&&!busy.has(pt)&&headOf[pt]==null){headOf[pt]=head;members.push(pt)}
+    }
+    const cs=[],seenC=new Set();
+    for(const m of members)for(const c of (childMap[m]||[]))if(!seenC.has(c)){seenC.add(c);cs.push(c)}
+    const centers=[];
+    for(const c of cs){
+      if(placed.has(c)){centers.push(coord[c].x+W/2);continue}
+      if(busy.has(c))continue;
+      centers.push(placeGroup(c));
+    }
+    const d=depth[head];
+    if(cursor[d]==null)cursor[d]=60;
+    const gw=members.length*W+(members.length-1)*CGAP;
+    let left=cursor[d];
+    if(centers.length){
+      const mid=(Math.min(...centers)+Math.max(...centers))/2;
+      left=Math.max(left,mid-gw/2);
+    }
+    cursor[d]=left+gw+GX;
+    members.forEach((m,i)=>{coord[m]={x:left+i*(W+CGAP),y:d*LY};placed.add(m)});
+    busy.delete(head);
+    return left+gw/2;
+  }
+
+  for(const id of order){if(!placed.has(id)&&!busy.has(id))placeGroup(id)}
+}
+
+/* ---------- отрисовка ---------- */
+const FACE={f:['👧','👩','👵'],m:['👦','👨','👴']};
+function faceOf(p){const d=depth[p.id]||0;const i=d===0?2:d===1?1:0;return FACE[p.gender==='m'?'m':'f'][i]}
+function yearsOf(p){
+  const b=p.born||'';
+  if(p.died)return (b?b+' — ':'')+p.died+' †';
+  return b?'с '+b:'';
+}
+function genderClass(p){return p.gender==='m'?'m':p.gender==='f'?'f':''}
+
+function render(){
+  computeLayout();
+  const cc=$('cards'),svg=$('lines');
+  cc.innerHTML='';
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+
+  Object.values(P).forEach(p=>{
+    const c=coord[p.id];if(!c)return;
+    const el=document.createElement('div');
+    el.className='card '+genderClass(p)+(p.died?' gone':'');
+    el.style.left=(c.x+OFF)+'px';el.style.top=(c.y+OFF)+'px';
+    el.dataset.id=p.id;
+    el.innerHTML=`<div class="tr">${p.trait}</div><div class="face">${faceOf(p)}</div>
+      <div class="nm">${esc(p.name||'Без имени')}</div><div class="yrs">${esc(yearsOf(p))}</div>`;
+    cc.appendChild(el);
+    minX=Math.min(minX,c.x);minY=Math.min(minY,c.y);
+    maxX=Math.max(maxX,c.x+W);maxY=Math.max(maxY,c.y+H);
+  });
+
+  const hearts=[];
+  let svgHtml='';
+  // связи родитель -> ребёнок
+  Object.values(P).forEach(q=>{
+    const ps=parentsOf(q);if(!ps.length)return;
+    const qc=coord[q.id];if(!qc)return;
+    let ax,ay;
+    if(ps.length>=2){
+      const a=coord[ps[0]],b=coord[ps[1]];
+      if(a&&b&&headOf[ps[0]]===headOf[ps[1]]){
+        ax=(Math.min(a.x,b.x)+W+Math.max(a.x,b.x))/2;ay=Math.max(a.y,b.y)+H;
+      }else{ax=qc.x+W/2;ay=qc.y-LY+H;}
+    }else{
+      const a=coord[ps[0]];if(!a)return;
+      ax=a.x+W/2;ay=a.y+H;
+    }
+    const qx=qc.x+W/2,qy=qc.y;
+    const midY=(ay+qy)/2;
+    svgHtml+=`<path d="M${ax+OFF} ${ay+OFF} V${midY+OFF} H${qx+OFF} V${qy+OFF}" fill="none" stroke="rgba(163,116,74,.5)" stroke-width="2.5" stroke-linecap="round"/>`;
+  });
+  // сердечки между парами
+  Object.values(P).forEach(p=>{
+    p.partners.filter(exists).forEach(pt=>{
+      if(pt<p.id)return; // один раз на пару
+      const a=coord[p.id],b=coord[pt];
+      if(a&&b&&a.y===b.y){
+        const hx=(a.x+W+b.x)/2+OFF,hy=a.y+H/2+OFF;
+        hearts.push({x:hx,y:hy});
+        svgHtml+=`<line x1="${a.x+W+OFF}" y1="${hy}" x2="${b.x+OFF}" y2="${hy}" stroke="rgba(226,74,110,.55)" stroke-width="2"/>`;
+      }
+    });
+  });
+  svg.setAttribute('width',40000);svg.setAttribute('height',40000);
+  svg.innerHTML=svgHtml+hearts.map(h=>`<text x="${h.x}" y="${h.y+5}" text-anchor="middle" font-size="14">💕</text>`).join('');
+
+  // пустой экран и статистика
+  const n=Object.keys(P).length;
+  $('empty').style.display=n?'none':'flex';
+  if(n){
+    const gens=Math.max(...Object.values(depth))+1;
+    const couples=Object.values(P).reduce((s,p)=>s+p.partners.filter(x=>exists(x)&&x<p.id).length,0);
+    $('stats').textContent=`${n} чел. · ${gens} ${plural(gens,'поколение','поколения','поколений')} · ${couples} ${plural(couples,'пара','пары','пар')}`;
+  }else $('stats').textContent='пока никого нет';
+
+  bbox={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+  if(needFit){fitView();needFit=false;}
+}
+function plural(n,a,b,c){const m=n%100;if(m>=11&&m<=14)return c;switch(n%10){case 1:return a;case 2:case 3:case 4:return b;default:return c}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+let bbox={x:0,y:0,w:0,h:0},needFit=true;
+
+/* ---------- вид: панорама и зум ---------- */
+const vp=$('viewport'),canvas=$('canvas');
+let vx=0,vy=0,sc=0.9;
+function applyView(){canvas.style.transform=`translate(${vx}px,${vy}px) scale(${sc})`}
+function zoomAt(cx,cy,k){
+  const ns=Math.min(2,Math.max(0.25,sc*k));const real=ns/sc;
+  vx=cx-(cx-vx)*real;vy=cy-(cy-vy)*real;sc=ns;applyView();
+}
+function fitView(){
+  if(!bbox.w)return;
+  const vw=vp.clientWidth,vh=vp.clientHeight;
+  sc=Math.min((vw-50)/bbox.w,(vh-60)/bbox.h,1.1);
+  sc=Math.max(0.25,Math.min(2,sc));
+  vx=(vw-bbox.w*sc)/2-bbox.x*sc;
+  vy=Math.max(20,(vh-bbox.h*sc)/2-bbox.y*sc);
+  applyView();
+}
+const pointers=new Map();
+let startTap=null;
+vp.addEventListener('pointerdown',e=>{
+  vp.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  startTap={x:e.clientX,y:e.clientY,t:Date.now()};
+});
+vp.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const prev=pointers.get(e.pointerId);
+  if(pointers.size===2){
+    const pts=[...pointers.values()];
+    const old=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const pts2=[...pointers.values()];
+    const nw=Math.hypot(pts2[0].x-pts[1].x,pts2[0].y-pts[1].y);
+    if(old>10&&nw>10){
+      const mid={x:(pts2[0].x+pts2[1].x)/2-vp.getBoundingClientRect().left,
+                 y:(pts2[0].y+pts2[1].y)/2-vp.getBoundingClientRect().top};
+      zoomAt(mid.x,mid.y,nw/old);
+    }
+  }else{
+    vx+=e.clientX-prev.x;vy+=e.clientY-prev.y;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    applyView();
+  }
+});
+function endPointer(e){
+  const was=pointers.has(e.pointerId);
+  pointers.delete(e.pointerId);
+  if(was&&startTap&&pointers.size===0&&Date.now()-startTap.t<500&&
+     Math.hypot(e.clientX-startTap.x,e.clientY-startTap.y)<8){
+    const card=e.target.closest&&e.target.closest('.card');
+    if(card)openSheet(card.dataset.id);
+  }
+  startTap=null;
+}
+vp.addEventListener('pointerup',endPointer);
+vp.addEventListener('pointercancel',endPointer);
+vp.addEventListener('wheel',e=>{e.preventDefault();
+  const r=vp.getBoundingClientRect();
+  zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.12:0.89);
+},{passive:false});
+
+$('zoomIn').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.25)};
+$('zoomOut').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(r.width/2,r.height/2,0.8)};
+$('fitBtn').onclick=fitView;
+
+/* ---------- листы ---------- */
+function openSheet(id){
+  const p=P[id];if(!p)return;
+  selId=id;
+  $('shFace').textContent=faceOf(p);
+  $('shName').textContent=p.name||'Без имени';
+  const parts=[];
+  const g=p.gender==='m'?'мужчина':p.gender==='f'?'женщина':'';
+  if(g)parts.push(g);
+  if(p.born)parts.push('род. в '+p.born);
+  if(p.died)parts.push('уход в '+p.died);
+  const par=parentsOf(id).map(x=>P[x].name).join(' + ');
+  if(par)parts.push('от: '+par);
+  const rel=partnersOf(id).map(x=>P[x].name).join(', ');
+  if(rel)parts.push('в паре: '+rel);
+  const kids=childrenOf(id);
+  if(kids.length)parts.push('дети: '+kids.map(x=>P[x].name).join(', '));
+  $('shYears').textContent=parts.join(' · ')+(p.note?' — '+p.note:'');
+  $('actParent').disabled=false;
+  $('actParent').style.opacity=1;
+  if(parentsOf(id).length>=2){$('actParent').disabled=true;$('actParent').style.opacity=.45}
+  showSheet('sheet');
+}
+function showSheet(id){
+  closeSheets();
+  $('backdrop').classList.add('on');
+  $(id).classList.add('on');
+}
+function closeSheets(){
+  document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));
+  $('backdrop').classList.remove('on');
+}
+$('backdrop').onclick=closeSheets;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
+
+/* ---------- формы ---------- */
+let formCtx=null; // {mode:'new'|'edit'|'child'|'parent'|'couple-new', srcId, gender}
+function openForm(ctx){
+  formCtx=ctx;
+  const titles={new:'🧍 Новый человек',edit:'✏️ Редактировать',child:'👶 Ребёнок',parent:'⬆️ Родитель',couple:'💞 Пара'};
+  $('fTitle').textContent=titles[ctx.mode]||'Новый человек';
+  const p=ctx.mode==='edit'?P[ctx.srcId]:null;
+  $('fName').value=p?p.name:(ctx.name||'');
+  setGender(p?p.gender:(ctx.gender||'f'));
+  $('fBorn').value=p?p.born:(ctx.born||'');
+  $('fDied').value=p?p.died:'';
+  $('fNote').value=p?p.note:'';
+  $('fGone').checked=!!(p&&p.died);
+  $('fDied').style.display=$('fGone').checked?'':'none';
+  $('fGoneWrap').style.display=ctx.mode==='child'?'none':'';
+  // второй родитель
+  const partner=ctx.mode==='child'&&ctx.srcId?(partnersOf(ctx.srcId)[0]||null):null;
+  $('fSecondWrap').style.display=ctx.mode==='child'&&partner?'':'none';
+  if(partner)$('fSecondLabel').textContent='Второй родитель: '+P[partner].name;
+  ctx.partnerId=partner;
+  $('fGo').textContent=ctx.mode==='edit'?'Сохранить':'Добавить';
+  showSheet('form');
+  setTimeout(()=>$('fName').focus(),300);
+}
+function setGender(g){
+  formGender=g;
+  document.querySelectorAll('#fGender button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
+}
+let formGender='f';
+$('fGender').onclick=e=>{const b=e.target.closest('button');if(b)setGender(b.dataset.g)};
+$('fDice').onclick=()=>{$('fName').value=randName(formGender)};
+$('fGone').onchange=()=>{$('fDied').style.display=$('fGone').checked?'':'none'};
+$('fName').addEventListener('input',()=>{
+  // если пользователь сам начал вводить имя — не мешаем; пол выбирается кнопками
+});
+
+$('fGo').onclick=()=>{
+  const name=$('fName').value.trim()||randName(formGender);
+  const born=$('fBorn').value.trim();
+  const died=$('fGone').checked?($('fDied').value.trim()||'✓'):'';
+  const note=$('fNote').value.trim();
+  const ctx=formCtx;
+  if(ctx.mode==='edit'){
+    const p=P[ctx.srcId];
+    p.name=name;p.gender=formGender;p.born=born;p.died=died;p.note=note;
+    toast('✅ Сохранено');
+  }else if(ctx.mode==='child'){
+    const kid=newPerson({name,gender:formGender,born,note});
+    kid.parents=[ctx.srcId];
+    if(ctx.fSecond&&ctx.partnerId)kid.parents.push(ctx.partnerId);
+    const ps=kid.parents.slice();
+    if(ps.length===2)linkPartners(ps[0],ps[1]);
+    const d=genNum(ctx.srcId)+1;
+    toast(`👶 Родился(ась) ${name} — ${plural(d,'поколение','поколение','поколение')} ${d}!`);
+  }else if(ctx.mode==='parent'){
+    const par=newPerson({name,gender:formGender,born,note});
+    P[ctx.srcId].parents.push(par.id);
+    const others=parentsOf(ctx.srcId).filter(x=>x!==par.id);
+    if(others.length)linkPartners(par.id,others[0]);
+    toast('⬆️ '+name+' встал(а) выше по древу');
+  }else if(ctx.mode==='couple'){
+    const sp=newPerson({name,gender:formGender,born,note});
+    linkPartners(ctx.srcId,sp.id);
+    toast('💞 Свадьба! '+P[ctx.srcId].name+' + '+name);
+  }else{
+    newPerson({name,gender:formGender,born,note,died});
+    toast('🧍 '+name+' в древе');
+  }
+  closeSheets();
+  save();render();
+};
+function computeDepthOnly(id,seen){
+  if(depth[id]!=null)return depth[id];
+  seen=seen||new Set();
+  if(seen.has(id))return 0;
+  seen.add(id);
+  const ps=parentsOf(id);
+  const d=ps.length?Math.max(...ps.map(p=>computeDepthOnly(p,seen)))+1:0;
+  seen.delete(id);return d;
+}
+function genNum(id){return computeDepthOnly(id)}
+
+$('actCouple').onclick=()=>{
+  if(!selId)return;
+  pickCtx='couple';
+  const used=new Set([selId,...partnersOf(selId)]);
+  const list=Object.values(P).filter(p=>p.id!==selId&&!used.has(p.id));
+  const pl=$('pickList');pl.innerHTML='';
+  if(!list.length){
+    pl.innerHTML='<div class="note" style="padding:10px 12px">В древе пока нет свободных сердец — создадим нового человека.</div>';
+  }
+  list.forEach(p=>{
+    const b=document.createElement('button');
+    b.innerHTML=`<span class="em">${faceOf(p)}</span><span>${esc(p.name||'Без имени')}</span>`;
+    b.onclick=()=>{linkPartners(selId,p.id);closeSheets();save();render();toast('💞 Свадьба! '+P[selId].name+' + '+p.name)};
+    pl.appendChild(b);
+  });
+  showSheet('pick');
+};
+let pickCtx=null;
+$('pick').querySelector('[data-close]').onclick=()=>{
+  closeSheets();
+  if(pickCtx==='couple'&&selId)openForm({mode:'couple',srcId:selId,gender:formGender==='m'?'f':'m'});
+  pickCtx=null;
+};
+$('actChild').onclick=()=>{if(selId)openForm({mode:'child',srcId:selId})};
+$('actParent').onclick=()=>{if(selId)openForm({mode:'parent',srcId:selId})};
+$('actEdit').onclick=()=>{if(selId)openForm({mode:'edit',srcId:selId})};
+$('actDel').onclick=()=>{
+  if(!selId)return;
+  const p=P[selId];
+  if(confirm('Убрать '+ (p.name||'человека') +' из древа? Связи с ним(ей) тоже исчезнут.')){
+    deletePerson(selId);toast('🗑 Убрано из древа');
+  }
+};
+$('fSecond').addEventListener('change',e=>{if(formCtx)formCtx.fSecond=e.target.checked});
+
+/* ---------- верхние кнопки ---------- */
+$('addMain').onclick=()=>{
+  const n=Object.keys(P).length;
+  if(!n){startTree('single');return}
+  openForm({mode:'new'});
+};
+$('startCouple').onclick=()=>startTree('couple');
+$('startSingle').onclick=()=>startTree('single');
+function startTree(mode){
+  const a=newPerson({name:randName('f'),gender:'f'});
+  let msg='🧍 '+a.name+' — родоначальница древа';
+  if(mode==='couple'){
+    const b=newPerson({name:randName('m'),gender:'m'});
+    linkPartners(a.id,b.id);
+    msg='💞 Свадьба! '+a.name+' + '+b.name+'. Дальше — дети, внуки и целая династия!';
+  }
+  needFit=true;save();render();toast(msg);
+}
+
+/* ---------- меню ---------- */
+$('menuBtn').onclick=()=>showSheet('menu');
+$('mExport').onclick=()=>{
+  const data=JSON.stringify({P,uid},null,1);
+  const blob=new Blob([data],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='семейное-древо.json';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  closeSheets();toast('📤 Файл сохранён');
+};
+$('mImport').onclick=()=>{$('fileIn').click()};
+$('fileIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(d&&d.P&&typeof d.P==='object'){
+        P=d.P;uid=d.uid||1000;
+        Object.values(P).forEach(p=>{p.partners=(p.partners||[]).filter(exists);p.parents=(p.parents||[]).filter(exists)});
+        needFit=true;save();render();closeSheets();toast('📂 Древо загружено!');
+      }else toast('⚠️ Не похоже на файл древа');
+    }catch(err){toast('⚠️ Не удалось прочитать файл')}
+  };
+  r.readAsText(f);e.target.value='';
+};
+$('mClear').onclick=()=>{
+  if(confirm('Точно стереть всё древо? Его нельзя будет вернуть (кроме как из файла).')){
+    P={};uid=1;save();render();closeSheets();toast('🌱 Чистый лист');
+  }
+};
+
+/* ---------- тост ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('on'),2600);
+}
+
+/* ---------- подсказка ---------- */
+let hintShown=false;
+function hint(msg){
+  const h=$('hint');h.textContent=msg;h.classList.remove('off');
+  hintShown=true;
+  setTimeout(()=>h.classList.add('off'),3200);
+}
+
+/* ---------- старт ---------- */
+if(load()){
+  Object.values(P).forEach(p=>{p.partners=(p.partners||[]).filter(exists);p.parents=(p.parents||[]).filter(exists)});
+  needFit=true;render();
+}else{
+  render();
+}
+window.addEventListener('resize',()=>{if(!hintShown)fitView()});
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
