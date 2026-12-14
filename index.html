@@ -434,8 +434,8 @@ function fitView(){
   const vw=vp.clientWidth,vh=vp.clientHeight;
   sc=Math.min((vw-50)/bbox.w,(vh-60)/bbox.h,1.1);
   sc=Math.max(0.25,Math.min(2,sc));
-  vx=(vw-bbox.w*sc)/2-bbox.x*sc;
-  vy=Math.max(20,(vh-bbox.h*sc)/2-bbox.y*sc);
+  vx=(vw-bbox.w*sc)/2-(bbox.x+OFF)*sc;
+  vy=(vh-bbox.h*sc)/2-(bbox.y+OFF)*sc;
   applyView();
 }
 const pointers=new Map();
