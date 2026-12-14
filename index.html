@@ -50,7 +50,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
 .card.gone{background:#f1ede6;filter:grayscale(.9);border-color:#cfc8bd}
 .card .face{font-size:27px;line-height:1.05}
 .card .nm{font-size:12.5px;font-weight:800;line-height:1.12;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .yrs{font-size:10px;font-weight:600;color:var(--ink2);line-height:1.1}
+.card .yrs{font-size:10px;font-weight:600;color:var(--ink2);line-height:1.15;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .tr{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;
   background:#fff;border:1.5px solid rgba(67,53,42,.12);display:flex;align-items:center;justify-content:center;font-size:12px}
 .card:active{transform:scale(.97)}
@@ -120,6 +120,21 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
   font-size:14px;color:var(--ink2);flex:none}
 
 /* тост */
+/* событие-карточка */
+.ev{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:4px 2px 10px}
+.ev .faces{font-size:38px;letter-spacing:2px;line-height:1.2}
+.ev .tt{font-size:17px;font-weight:800;line-height:1.2}
+.ev .tx{font-size:14px;color:var(--ink2);line-height:1.45;max-width:320px}
+.ev .opts{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:8px}
+.ev .opts button{height:48px;border-radius:14px;border:1.5px solid rgba(62,125,100,.3);background:#fff;font-size:14.5px;font-weight:800;color:var(--ink)}
+.ev .opts button.main{background:linear-gradient(180deg,#5a9a7d,#3e7d64);color:#fff;border:none;box-shadow:0 3px 10px rgba(62,125,100,.35)}
+.ev .opts button:active{transform:scale(.97)}
+
+/* хроника */
+#logList{max-height:52vh;overflow:auto;font-size:13.5px;line-height:1.5;color:var(--ink)}
+#logList div{padding:7px 2px;border-bottom:1px solid rgba(67,53,42,.07)}
+#logList .yr{display:inline-block;min-width:48px;font-weight:800;color:var(--green);font-size:12px}
+
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,20px);
   background:rgba(46,110,92,.95);color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:99px;
   opacity:0;transition:all .3s;z-index:40;pointer-events:none;max-width:88vw;text-align:center}
@@ -158,9 +173,9 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
   </div>
 
   <div id="bottom">
-    <button class="mini" id="zoomOut">−</button>
-    <button id="addMain">➕ В древо</button>
-    <button class="mini" id="zoomIn">+</button>
+    <button class="mini" id="addMain" title="Добавить человека">➕</button>
+    <button id="yearBtn">▶️ Прожить год</button>
+    <button class="mini" id="logBtn" title="Хроника">📖</button>
   </div>
   <div id="foot">без рекламы · без доната · проиграться нельзя</div>
 </div>
@@ -214,6 +229,24 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
   <button class="go" data-close>Создать нового</button>
 </div>
 
+<!-- событие -->
+<div class="sheet" id="event">
+  <div class="grab"></div>
+  <div class="ev">
+    <div class="faces" id="evFaces"></div>
+    <div class="tt" id="evTitle"></div>
+    <div class="tx" id="evText"></div>
+    <div class="opts" id="evOpts"></div>
+  </div>
+</div>
+
+<!-- хроника -->
+<div class="sheet" id="log">
+  <div class="grab"></div>
+  <h3>📖 Хроника семьи</h3>
+  <div id="logList"></div>
+</div>
+
 <!-- меню -->
 <div class="sheet" id="menu">
   <div class="grab"></div>
@@ -242,6 +275,15 @@ let selId=null;      // кто открыт в листе
 const TRAITS=['🎨','🎸','📚','⚽','🍰','🌱','✈️','📷','🧶','🎬','🏊','🎻','🐾','💻','🚴','🍳','✍️','🎲'];
 const MALE_NAMES=['Александр','Сергей','Дмитрий','Андрей','Максим','Иван','Артём','Николай','Владимир','Михаил','Роман','Егор','Тимур','Олег','Павел','Георгий','Степан','Марк','Лука','Тихон'];
 const FEMALE_NAMES=['Анна','Мария','Ольга','Екатерина','Софья','Алина','Дарья','Ирина','Елена','Наталья','Полина','Вера','Надежда','Ксения','Юлия','Виктория','Анастасия','Любовь','Ева','Серафима'];
+
+let S={year:2026,log:[]};
+const JOBS=[
+  {e:'👩‍🍳',t:'Повар'},{e:'👨‍⚕️',t:'Врач'},{e:'👩‍🏫',t:'Учитель'},{e:'👨‍🔧',t:'Механик'},
+  {e:'👩‍💻',t:'Программист'},{e:'👨‍🎨',t:'Художник'},{e:'👩‍🌾',t:'Садовник'},{e:'👨‍🚒',t:'Пожарный'},
+  {e:'👩‍⚖️',t:'Юрист'},{e:'👨‍✈️',t:'Пилот'},{e:'👩‍🔬',t:'Учёный'},{e:'👨‍🍳',t:'Шеф-повар'},
+  {e:'👩‍🎤',t:'Певец'},{e:'👨‍🏗',t:'Строитель'},{e:'👩‍🚀',t:'Космонавт'},{e:'🐕‍🦺',t:'Кинолог'},
+  {e:'👨‍🌾',t:'Фермер'},{e:'👩‍💼',t:'Бухгалтер'},{e:'🧑‍🎓',t:'Наука'},{e:'👩‍🚁',t:'Ветеринар'}
+];
 
 function rnd(a){return a[Math.floor(Math.random()*a.length)]}
 function randName(g){return rnd(g==='m'?MALE_NAMES:FEMALE_NAMES)}
@@ -274,12 +316,22 @@ function deletePerson(id){
 }
 
 /* ---------- сохранение ---------- */
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify({P,uid}))}catch(e){}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify({P,uid,S}))}catch(e){}}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(LS_KEY));
-    if(d&&d.P){P=d.P;uid=d.uid||Math.max(1,...Object.keys(P).map(k=>+(k.match(/^p(\d+)/)||[0,0])[1]))+1;return true}
+    if(d&&d.P){
+      P=d.P;
+      uid=d.uid||Math.max(1,...Object.keys(P).map(k=>+(k.match(/^p(\d+)/)||[0,0])[1]))+1;
+      S=d.S&&d.S.year?d.S:{year:2026,log:[]};
+      // миграция: у старых жителей не было года рождения
+      Object.values(P).forEach(p=>{
+        if(!p.born)p.born=S.year-(20+Math.floor(Math.random()*16));
+      });
+      return true;
+    }
   }catch(e){}
+  S={year:2026,log:[]};
   return false;
 }
 
@@ -344,10 +396,15 @@ function computeLayout(){
 /* ---------- отрисовка ---------- */
 const FACE={f:['👧','👩','👵'],m:['👦','👨','👴']};
 function faceOf(p){const d=depth[p.id]||0;const i=d===0?2:d===1?1:0;return FACE[p.gender==='m'?'m':'f'][i]}
+function ageOf(p){return p.born?Math.max(0,S.year-p.born):null}
 function yearsOf(p){
-  const b=p.born||'';
-  if(p.died)return (b?b+' — ':'')+p.died+' †';
-  return b?'с '+b:'';
+  if(p.died){
+    const a=(p.born&&/^\d{4}$/.test(''+p.died))?Math.max(0,p.died-p.born):null;
+    return a!=null?a+' '+plural(a,'год','года','лет')+' · †':(p.born?'с '+p.born:'');
+  }
+  const a=ageOf(p);
+  const job=p.job?' · '+p.job.e+' '+p.job.t:'';
+  return a!=null?a+' '+plural(a,'год','года','лет')+job:(p.born?'с '+p.born:'');
 }
 function genderClass(p){return p.gender==='m'?'m':p.gender==='f'?'f':''}
 
@@ -411,7 +468,7 @@ function render(){
   if(n){
     const gens=Math.max(...Object.values(depth))+1;
     const couples=Object.values(P).reduce((s,p)=>s+p.partners.filter(x=>exists(x)&&x<p.id).length,0);
-    $('stats').textContent=`${n} чел. · ${gens} ${plural(gens,'поколение','поколения','поколений')} · ${couples} ${plural(couples,'пара','пары','пар')}`;
+    $('stats').textContent=`Год ${S.year} · ${n} чел. · ${gens} ${plural(gens,'поколение','поколения','поколений')}`;
   }else $('stats').textContent='пока никого нет';
 
   bbox={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
@@ -482,8 +539,6 @@ vp.addEventListener('wheel',e=>{e.preventDefault();
   zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.12:0.89);
 },{passive:false});
 
-$('zoomIn').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.25)};
-$('zoomOut').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(r.width/2,r.height/2,0.8)};
 $('fitBtn').onclick=fitView;
 
 /* ---------- листы ---------- */
@@ -518,7 +573,7 @@ function closeSheets(){
   document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));
   $('backdrop').classList.remove('on');
 }
-$('backdrop').onclick=closeSheets;
+$('backdrop').onclick=()=>{if($('event').classList.contains('on'))return;closeSheets()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
 
 /* ---------- формы ---------- */
@@ -559,10 +614,12 @@ $('fName').addEventListener('input',()=>{
 
 $('fGo').onclick=()=>{
   const name=$('fName').value.trim()||randName(formGender);
-  const born=$('fBorn').value.trim();
+  let born=$('fBorn').value.trim();
+  const ctx=formCtx;
+  if(ctx.mode==='child')born=S.year;
+  else if(ctx.mode!=='edit'&&!born)born=S.year-(22+Math.floor(Math.random()*12));
   const died=$('fGone').checked?($('fDied').value.trim()||'✓'):'';
   const note=$('fNote').value.trim();
-  const ctx=formCtx;
   if(ctx.mode==='edit'){
     const p=P[ctx.srcId];
     p.name=name;p.gender=formGender;p.born=born;p.died=died;p.note=note;
@@ -647,14 +704,15 @@ $('addMain').onclick=()=>{
 $('startCouple').onclick=()=>startTree('couple');
 $('startSingle').onclick=()=>startTree('single');
 function startTree(mode){
-  const a=newPerson({name:randName('f'),gender:'f'});
+  const a=newPerson({name:randName('f'),gender:'f',born:S.year-(23+Math.floor(Math.random()*6))});
   let msg='🧍 '+a.name+' — родоначальница древа';
   if(mode==='couple'){
-    const b=newPerson({name:randName('m'),gender:'m'});
+    const b=newPerson({name:randName('m'),gender:'m',born:S.year-(23+Math.floor(Math.random()*8))});
     linkPartners(a.id,b.id);
     msg='💞 Свадьба! '+a.name+' + '+b.name+'. Дальше — дети, внуки и целая династия!';
   }
   needFit=true;save();render();toast(msg);
+  hint('▶️ Жми «Прожить год» — знакомства, свадьбы и дети появятся сами');
 }
 
 /* ---------- меню ---------- */
@@ -705,6 +763,153 @@ function hint(msg){
   hintShown=true;
   setTimeout(()=>h.classList.add('off'),3200);
 }
+
+/* ---------- жизнь: год за годом ---------- */
+let deckQueue=[];
+function log(t){S.log.push({y:S.year,t});if(S.log.length>300)S.log=S.log.slice(-300)}
+function evInfo(faces,title,text,apply){return{faces,title,text,options:[{label:'Дальше →',main:true,apply}]}}
+function makeStranger(p){
+  const a=Math.max(18,(ageOf(p)||25)+Math.floor(Math.random()*9)-4);
+  const g=Math.random()<0.5?'m':'f';
+  return newPerson({name:randName(g),gender:g,born:S.year-a});
+}
+function deathEvent(p){
+  const a=ageOf(p);
+  const nm=p.name||'Человек';
+  return {faces:'🕊',title:`${nm} ушёл(ушла) из мира`,
+    text:`${nm} прожил(а) ${a} ${plural(a,'год','года','лет')} доброй жизнью. Тёплые истории о нём(о ней) семья будет рассказывать ещё долго — внукам и правнукам.`,
+    options:[
+      {label:'🕯 Зажечь свечу памяти',main:true,apply(){log(`🕊 ${nm} — ${a} ${plural(a,'год','года','лет')}. Помним и любим`)}},
+      {label:'🌷 Посадить цветок в саду',apply(){log(`🌷 В саду семьи расцвёл цветок в память о ${nm}`)}}
+    ]};
+}
+function flavorEvent(p){
+  const n=p.name;
+  return rnd([
+    {faces:'🐱',title:`${n} нашёл(ла) котёнка`,text:'Мокрый нос в коробке у подъезда, глаза большие и просятся домой.',
+     options:[{label:'🏠 Оставить себе',main:true,apply(){log(`🐈 ${n} взял(а) котёнка домой`)}},{label:'🧺 Отдать соседям',apply(){log(`🧺 Котёнок, найденный ${n}, переехал к соседям`)}}]},
+    {faces:'🎟',title:`${n} выиграл(а) в лотерею`,text:'Пять тысяч! Не джекпот, но всё равно приятно.',
+     options:[{label:'🎉 Устроить праздник',main:true,apply(){log(`🎉 ${n} потратил(а) выигрыш на праздник с друзьями`)}},{label:'💰 Отложить на чёрный день',apply(){log(`💰 ${n} отложил(а) выигрыш в банку`)}}]},
+    {faces:'🏙',title:`${n} зовут переехать`,text:'Другой город, новые улицы и пока никого из знакомых. Риск?',
+     options:[{label:'🚆 Съездить посмотреть',main:true,apply(){log(`🚆 ${n} съездил(а) посмотреть новый город и вернулся(лась) с историями`)}},{label:'🏡 Остаться в родных местах',apply(){log(`🏡 ${n} решил(а) остаться в родных местах`)}}]},
+    {faces:'🎨',title:`${n} нашёл(ла) новое хобби`,text:'Курс для начинающих манит: глина, краски или гитара?',
+     options:[{label:'🔥 Окунуться с головой',main:true,apply(){p.trait=rnd(TRAITS);log(`🎨 У ${n} новое увлечение ${p.trait}`)}},{label:'🙂 Просто попробовать',apply(){log(`🙂 ${n} попробовал(а) что-то новое`)} }]},
+    {faces:'✈️',title:`${n} мечтает о путешествии`,text:'Билеты уже подорожали, но море шумит где-то там.',
+     options:[{label:'🌊 Летим!',main:true,apply(){log(`✈️ ${n} съездил(а) к морю и загорел(а)`)}},{label:'📐 Накопить к следующему году',apply(){log(`📐 ${n} копит на путешествие`)}}]},
+    {faces:'🌳',title:`${n} пишет книгу семьи`,text:'Старые фото и бабушкины письма. Может, записать всё для потомков?',
+     options:[{label:'📝 Записать истории',main:true,apply(){log(`📝 ${n} записал(а) семейные истории`)}},{label:'📚 Навести порядок в фото',apply(){log(`📚 ${n} разложил(а) старые фото по альбомам`)}}]}
+  ]);
+}
+function buildDeck(){
+  const alive=Object.values(P).filter(p=>!p.died);
+  const autos=[],choices=[],used=new Set();
+  for(const p of alive){
+    const a=ageOf(p)||0;
+    if(a>=6&&!p.school){
+      p.school=true;
+      if(a<=7)autos.push(evInfo('🎒',`${p.name} — первый звонок`,`Сентябрь, букеты и новенький ранец. ${p.name} идёт в школу!`,()=>log(`🏫 ${p.name} пошёл(ла) в школу`)));
+    }
+    if(a>=18&&!p.grad){
+      p.grad=true;
+      if(a<=19)autos.push(evInfo('🎓',`${p.name} оканчивает школу`,`Аттестат на руках, впереди взрослая жизнь — и, может быть, важная встреча.`,()=>log(`🎓 ${p.name} получил(а) аттестат`)));
+    }
+    if(a>=65){const ch=a<75?0.05:a<85?0.11:0.2;if(Math.random()<ch){p.died=S.year;autos.push(deathEvent(p))}}
+  }
+  for(const p of alive){
+    if(p.died||used.has(p.id))continue;
+    const a=ageOf(p)||0;
+    const partner=partnersOf(p.id).map(x=>P[x]).find(x=>x&&!x.died);
+    const free=!p.partners.length||p.partners.every(x=>P[x]&&P[x].died);
+    if(free&&a>=18&&a<=60&&Math.random()<0.45){
+      used.add(p.id);
+      const singles=alive.filter(q=>q!==p&&!q.died&&ageOf(q)>=18&&ageOf(q)<=60&&
+        (!q.partners.length||q.partners.every(x=>P[x]&&P[x].died))&&!used.has(q.id));
+      if(singles.length&&Math.random()<0.6){
+        const s=rnd(singles);used.add(s.id);
+        choices.push({faces:faceOf(p)+'🎉'+faceOf(s),title:`${p.name} и ${s.name} встретились`,
+          text:'День рождения у общих знакомых: танцы, салат и один очень удачный разговор до утра.',
+          options:[
+            {label:'💞 Обменяться номерами',main:true,apply(){linkPartners(p.id,s.id);log(`✨ ${p.name} и ${s.name} сошлись — так ветки древа переплелись`)}},
+            {label:'👀 Разойтись знакомыми',apply(){log(`🎉 ${p.name} и ${s.name} потанцевали и разошлись`)}}
+          ]});
+      }else if(Math.random()<0.5){
+        const s=makeStranger(p);
+        choices.push({faces:faceOf(p)+'☕'+faceOf(s),title:`${p.name} встретил(а) ${s.name}`,
+          text:'Случайная встреча в кофейне: нечаянно толкнули друг друга, извинились — и разговор почему-то не заканчивается.',
+          options:[
+            {label:'💞 Обменяться номерами',main:true,apply(){linkPartners(p.id,s.id);log(`✨ ${p.name} и ${s.name} познакомились — кажется, это что-то серьёзное`)}},
+            {label:'👀 Разойтись знакомыми',apply(){log(`☕ ${p.name} мило поболтал(а) за кофе и пошёл(ла) дальше`)}}
+          ]});
+      }
+      continue;
+    }
+    if(partner&&!p.married&&a>=20&&ageOf(partner)>=20&&Math.random()<0.45){
+      used.add(p.id);used.add(partner.id);
+      choices.push({faces:'💍',title:'Пора на свадьбу?',
+        text:`${p.name} и ${partner.name} уже давно вместе. Родные намекают, что было бы красиво сыграть свадьбу.`,
+        options:[
+          {label:'💍 Сыграем свадьбу!',main:true,apply(){p.married=partner.married=true;log(`💍 Свадьба! ${p.name} + ${partner.name}. Торт, гости и слёзы счастья`)}},
+          {label:'⏳ Пока пожить без штампа',apply(){log(`⏳ ${p.name} и ${partner.name} решили не торопиться`)}}
+        ]});
+      continue;
+    }
+    if(partner&&p.married&&((p.gender==='f'&&a>=19&&a<=42)||(partner.gender==='f'&&ageOf(partner)>=19&&ageOf(partner)<=42))&&Math.random()<0.16){
+      used.add(p.id);
+      const g=Math.random()<0.5?'m':'f';
+      const nm=randName(g);
+      choices.push({faces:'👶',title:`${p.name} и ${partner.name} думают о ребёнке`,
+        text:'В доме тихо, и есть свободная комната. Может, ей скоро понадобится детская?',
+        options:[
+          {label:'👶 Пора!',main:true,apply(){const k=newPerson({name:nm,gender:g,born:S.year});k.parents=[p.id,partner.id];log(`👶 Родился(ась) ${nm} — у ${p.name} и ${partner.name}!`)}},
+          {label:'🐈 Пока котик',apply(){log(`🐈 ${p.name} и ${partner.name} завели котика`)}},
+          {label:'🚫 Не в этом году',apply(){log(`🚫 ${p.name} и ${partner.name} решили пока без детей`)}}
+        ]});
+      continue;
+    }
+    if(a>=18&&!p.job&&Math.random()<0.55){
+      used.add(p.id);
+      const opts=[...JOBS].sort(()=>Math.random()-0.5).slice(0,3);
+      choices.push({faces:'💼',title:`${p.name} выбирает дело`,
+        text:'Вакансии открыты, резюме готово. Чем займётся во взрослой жизни?',
+        options:[
+          ...opts.map(o=>({label:`${o.e} ${o.t}`,main:true,apply(){p.job=o;log(`💼 ${p.name} начал(а) работать: ${o.t} ${o.e}`)}})),
+          {label:'🤔 Пока подожду',apply(){log(`🤔 ${p.name} пока в поиске призвания`)}}
+        ]});
+      continue;
+    }
+    if(Math.random()<0.15){used.add(p.id);choices.push(flavorEvent(p))}
+  }
+  deckQueue=autos.concat(choices.slice(0,Math.max(0,5-autos.length)));
+}
+function runYear(){
+  if(!Object.keys(P).length){toast('Сначала создай пару 🌳');return}
+  if(deckQueue.length){toast('Сначала разберись с событиями 🙂');return}
+  S.year++;save();
+  buildDeck();
+  nextEvent();
+}
+function nextEvent(){
+  const ev=deckQueue.shift();
+  if(!ev){save();render();toast(`✨ Год ${S.year} прожит`);return}
+  $('evFaces').textContent=ev.faces;
+  $('evTitle').textContent=ev.title;
+  $('evText').textContent=ev.text;
+  const box=$('evOpts');box.innerHTML='';
+  ev.options.forEach(o=>{
+    const b=document.createElement('button');
+    if(o.main)b.className='main';
+    b.textContent=o.label;
+    b.onclick=()=>{try{o.apply()}catch(e){}save();render();nextEvent()};
+    box.appendChild(b);
+  });
+  showSheet('event');
+}
+$('yearBtn').onclick=runYear;
+$('logBtn').onclick=()=>{
+  const l=$('logList');
+  l.innerHTML=S.log.slice().reverse().map(x=>`<div><span class="yr">${x.y}</span>${esc(x.t)}</div>`).join('')||'<div style="border:none;color:var(--ink2)">Пока тихо. Проживи первый год!</div>';
+  showSheet('log');
+};
 
 /* ---------- старт ---------- */
 if(load()){
