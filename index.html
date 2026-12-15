@@ -256,7 +256,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:none}
     <button class="abtn" id="mImport">📂 Загрузить древо из файла</button>
     <button class="abtn warn" id="mClear">🗑 Стереть всё</button>
   </div>
-  <div class="note" style="margin-top:12px">Древо автоматически сохраняется на телефоне. Файл — на случай, если захочешь перенести его или подстраховать­ся. Рекламы нет и не появится: это твоё приложение.<br><b style="opacity:.6">Версия 5 · обновляется сама</b></div>
+  <div class="note" style="margin-top:12px">Древо автоматически сохраняется на телефоне. Файл — на случай, если захочешь перенести его или подстраховать­ся. Рекламы нет и не появится: это твоё приложение.<br><b style="opacity:.6">Версия 6 · обновляется сама</b></div>
 </div>
 
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
@@ -431,7 +431,7 @@ function render(){
   let svgHtml='';
   // связи родитель -> ребёнок
   Object.values(P).forEach(q=>{
-    const ps=parentsOf(q);if(!ps.length)return;
+    const ps=parentsOf(q.id);if(!ps.length)return;
     const qc=coord[q.id];if(!qc)return;
     let ax,ay;
     if(ps.length>=2){
@@ -445,7 +445,7 @@ function render(){
     }
     const qx=qc.x+W/2,qy=qc.y;
     const midY=(ay+qy)/2;
-    svgHtml+=`<path d="M${ax+OFF} ${ay+OFF} V${midY+OFF} H${qx+OFF} V${qy+OFF}" fill="none" stroke="rgba(163,116,74,.5)" stroke-width="2.5" stroke-linecap="round"/>`;
+    svgHtml+=`<path d="M${ax+OFF} ${ay+OFF} V${midY+OFF} H${qx+OFF} V${qy+OFF}" fill="none" stroke="rgba(150,103,63,.6)" stroke-width="3" stroke-linecap="round"/>`;
   });
   // сердечки между парами
   Object.values(P).forEach(p=>{

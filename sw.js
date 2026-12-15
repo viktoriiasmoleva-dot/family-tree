@@ -1,4 +1,4 @@
-const VER = 'family-tree-v5';
+const VER = 'family-tree-v6';
 const ASSETS = [
   './',
   './index.html',
